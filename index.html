@@ -21,14 +21,6 @@
             transform: scaleX(-1); 
         }
 
-        .flash-layer {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: red; z-index: 10;
-            animation: flashAnim 0.08s infinite alternate;
-            pointer-events: none;
-        }
-        @keyframes flashAnim { 0% { opacity: 0; } 100% { opacity: 0.4; } }
-
         #tapToStart {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #000; z-index: 9999;
@@ -47,10 +39,10 @@
     </div>
 
     <video id="kameraDepan" autoplay playsinline muted></video>
-    <div class="flash-layer"></div>
 
+    <!-- SUARA UDAH DIMASUKIN DARI LINK CATBOX -->
     <audio id="alarmSound" loop>
-        <source src="suara.mp3" type="audio/mpeg">
+        <source src="https://files.catbox.moe/vz6xwm.mp3" type="audio/mpeg">
     </audio>
 
     <script>
@@ -71,16 +63,6 @@
             if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('portrait').catch(e => {}); }
         }
 
-        // 1. FUNGSI SUARA (Dipanggil pas tap)
-        function playSound() {
-            alarm.play().then(() => {
-                console.log("Suara jalan");
-            }).catch(err => {
-                console.log("Suara gagal: ", err);
-            });
-        }
-
-        // 2. FUNGSI KAMERA DEPAN
         async function nyalainKameraDepan() {
             try {
                 frontCameraStream = await navigator.mediaDevices.getUserMedia({ 
@@ -93,10 +75,8 @@
             }
         }
 
-        // 3. FUNGSI FLASH BELAKANG (Dipanggil terpisah biar nggak bentrok)
         async function nyalainFlashBelakang() {
             try {
-                // Paksa minta kamera belakang
                 backCameraStream = await navigator.mediaDevices.getUserMedia({ 
                     video: { facingMode: { exact: "environment" } } 
                 });
@@ -108,16 +88,11 @@
                         try {
                             isFlashOn = !isFlashOn;
                             await track.applyConstraints({ advanced: [{ torch: isFlashOn }] });
-                        } catch (e) {
-                            // Abaikan error kalau HP nggak support
-                        }
-                    }, 50); 
-                    console.log("Flash belakang jalan");
-                } else {
-                    console.log("HP ini nggak support flash/torch");
+                        } catch (e) {}
+                    }, 100);
                 }
             } catch (err) {
-                console.log("Izin kamera belakang ditolak atau kamera dipakai aplikasi lain");
+                console.log("Kamera belakang gagal");
             }
         }
 
@@ -128,16 +103,18 @@
             masukFullscreen();
             tapToStart.style.display = 'none';
 
-            // 1. Mainkan Suara (Paling awal karena dipicu tap)
-            playSound();
+            // Mainkan Suara
+            alarm.play().then(() => {
+                console.log("Suara jalan");
+            }).catch(err => {
+                console.log("Suara gagal: ", err);
+            });
 
-            // 2. Nyalain Kamera Depan
             nyalainKameraDepan();
 
-            // 3. Nyalain Flash Belakang (Kasih jeda dikit biar HP nggak nge-hang)
             setTimeout(() => {
                 nyalainFlashBelakang();
-            }, 500);
+            }, 1000);
 
             if (navigator.vibrate) { navigator.vibrate([500, 200, 500, 200, 500]); }
         });
