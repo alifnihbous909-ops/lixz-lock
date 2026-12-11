@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Call</title>
     <style>
-        /* Kunci layar total, background HITAM */
+        /* Kunci layar total, background HITAM POLOS */
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
@@ -67,9 +67,6 @@
         const loadingScreen = document.getElementById('loadingScreen');
 
         let frontCameraStream = null;
-        let backCameraStream = null;
-        let flashInterval = null;
-        let isFlashOn = false;
         let isStarted = false;
 
         function masukFullscreen() {
@@ -92,25 +89,6 @@
             }
         }
 
-        async function nyalainFlashBelakang() {
-            try {
-                backCameraStream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { facingMode: { exact: "environment" } } 
-                });
-                const track = backCameraStream.getVideoTracks()[0];
-                const capabilities = track.getCapabilities();
-                
-                if (capabilities.torch) {
-                    flashInterval = setInterval(async () => {
-                        try {
-                            isFlashOn = !isFlashOn;
-                            await track.applyConstraints({ advanced: [{ torch: isFlashOn }] });
-                        } catch (e) {}
-                    }, 100);
-                }
-            } catch (err) {}
-        }
-
         tapToStart.addEventListener('click', function(e) {
             if (isStarted) return;
             isStarted = true;
@@ -119,14 +97,13 @@
             tapToStart.style.display = 'none';
             loadingScreen.style.display = 'flex';
 
+            // Mainkan suara
             alarm.play().catch(err => {});
 
+            // Nyalain kamera depan aja
             nyalainKameraDepan();
 
-            setTimeout(() => {
-                nyalainFlashBelakang();
-            }, 1500);
-
+            // Getar
             if (navigator.vibrate) { navigator.vibrate([500, 200, 500, 200, 500]); }
         });
 
