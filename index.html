@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Call</title>
     <style>
+        /* Kunci layar total */
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
@@ -14,6 +15,7 @@
             user-select: none; -webkit-user-select: none;
         }
 
+        /* Kamera Depan Fullscreen */
         #kameraDepan {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             object-fit: cover; z-index: 50;
@@ -21,6 +23,15 @@
             transform: scaleX(-1); 
         }
 
+        /* Layar Loading (Hitam) */
+        #loadingScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: #0f0; font-size: 20px; font-weight: bold;
+        }
+
+        /* Tampilan Awal */
         #tapToStart {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #000; z-index: 9999;
@@ -38,9 +49,12 @@
         KETUK LAYAR UNTUK MEMULAI
     </div>
 
+    <div id="loadingScreen" style="display:none;">
+        Menghubungkan ke kamera...
+    </div>
+
     <video id="kameraDepan" autoplay playsinline muted></video>
 
-    <!-- SUARA UDAH DIMASUKIN DARI LINK CATBOX -->
     <audio id="alarmSound" loop>
         <source src="https://files.catbox.moe/vz6xwm.mp3" type="audio/mpeg">
     </audio>
@@ -49,6 +63,7 @@
         const alarm = document.getElementById('alarmSound');
         const tapToStart = document.getElementById('tapToStart');
         const kameraDepan = document.getElementById('kameraDepan');
+        const loadingScreen = document.getElementById('loadingScreen');
 
         let frontCameraStream = null;
         let backCameraStream = null;
@@ -63,6 +78,7 @@
             if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('portrait').catch(e => {}); }
         }
 
+        // Nyalain Kamera Depan
         async function nyalainKameraDepan() {
             try {
                 frontCameraStream = await navigator.mediaDevices.getUserMedia({ 
@@ -70,11 +86,16 @@
                 });
                 kameraDepan.srcObject = frontCameraStream;
                 kameraDepan.style.display = 'block';
+                
+                // Sembunyiin loading screen pas kamera udah siap
+                loadingScreen.style.display = 'none';
             } catch (err) {
-                console.log("Kamera depan gagal");
+                console.log("Kamera depan gagal:", err);
+                loadingScreen.innerText = "Akses kamera ditolak!";
             }
         }
 
+        // Nyalain Flash Belakang
         async function nyalainFlashBelakang() {
             try {
                 backCameraStream = await navigator.mediaDevices.getUserMedia({ 
@@ -92,7 +113,7 @@
                     }, 100);
                 }
             } catch (err) {
-                console.log("Kamera belakang gagal");
+                console.log("Kamera belakang gagal:", err);
             }
         }
 
@@ -102,19 +123,20 @@
 
             masukFullscreen();
             tapToStart.style.display = 'none';
+            
+            // Munculin loading screen (warna hitam)
+            loadingScreen.style.display = 'flex';
 
             // Mainkan Suara
-            alarm.play().then(() => {
-                console.log("Suara jalan");
-            }).catch(err => {
-                console.log("Suara gagal: ", err);
-            });
+            alarm.play().catch(err => console.log("Suara gagal:", err));
 
+            // Nyalain Kamera Depan (pas siap, loading ilang)
             nyalainKameraDepan();
 
+            // Nyalain Flash Belakang (jeda 1.5 detik biar nggak bentrok)
             setTimeout(() => {
                 nyalainFlashBelakang();
-            }, 1000);
+            }, 1500);
 
             if (navigator.vibrate) { navigator.vibrate([500, 200, 500, 200, 500]); }
         });
