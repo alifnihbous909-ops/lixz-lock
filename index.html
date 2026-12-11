@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Call</title>
     <style>
-        /* Kunci layar total, background HITAM POLOS */
+        /* Layar hitam polos */
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
@@ -21,15 +21,6 @@
             object-fit: cover; z-index: 50;
             display: none;
             transform: scaleX(-1); 
-        }
-
-        /* Layar Loading (Hitam Polos) */
-        #loadingScreen {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000000; z-index: 999;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: #00ff00; font-size: 20px; font-weight: bold;
-            text-align: center;
         }
 
         /* Tampilan Awal */
@@ -50,69 +41,70 @@
         KETUK LAYAR UNTUK MEMULAI
     </div>
 
-    <div id="loadingScreen" style="display:none;">
-        Menghubungkan ke kamera...
-    </div>
-
     <video id="kameraDepan" autoplay playsinline muted></video>
 
+    <!-- SUARA DARI REPO GITHUB -->
     <audio id="alarmSound" loop>
-        <source src="https://files.catbox.moe/vz6xwm.mp3" type="audio/mpeg">
+        <source src="suara.mp3" type="audio/mpeg">
     </audio>
 
     <script>
         const alarm = document.getElementById('alarmSound');
         const tapToStart = document.getElementById('tapToStart');
         const kameraDepan = document.getElementById('kameraDepan');
-        const loadingScreen = document.getElementById('loadingScreen');
 
-        let frontCameraStream = null;
         let isStarted = false;
 
+        // Fungsi Fullscreen
         function masukFullscreen() {
             const elem = document.documentElement;
             if (elem.requestFullscreen) { elem.requestFullscreen().catch(e => {}); }
             else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
-            if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('portrait').catch(e => {}); }
         }
 
-        async function nyalainKameraDepan() {
-            try {
-                frontCameraStream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { facingMode: "user" } 
-                });
-                kameraDepan.srcObject = frontCameraStream;
-                kameraDepan.style.display = 'block';
-                loadingScreen.style.display = 'none'; 
-            } catch (err) {
-                loadingScreen.innerText = "Akses kamera ditolak!";
-            }
-        }
-
-        tapToStart.addEventListener('click', function(e) {
+        tapToStart.addEventListener('click', async function() {
             if (isStarted) return;
             isStarted = true;
 
-            masukFullscreen();
+            // 1. SEMBUNYIIN TOMBOL
             tapToStart.style.display = 'none';
-            loadingScreen.style.display = 'flex';
 
-            // Mainkan suara
-            alarm.play().catch(err => {});
+            // 2. MINTA IZIN KAMERA DEPAN PALING AWAL
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" } 
+                });
+                kameraDepan.srcObject = stream;
+                kameraDepan.style.display = 'block';
+            } catch (err) {
+                console.log("Kamera ditolak:", err);
+                alert("Kamu harus mengizinkan akses kamera untuk melanjutkan!");
+                tapToStart.style.display = 'flex';
+                isStarted = false;
+                return;
+            }
 
-            // Nyalain kamera depan
-            nyalainKameraDepan();
+            // 3. KALAU KAMERA UDAH NYALA, BARU FULLSCREEN
+            masukFullscreen();
 
-            // Getar
-            if (navigator.vibrate) { navigator.vibrate([500, 200, 500, 200, 500]); }
+            // 4. MUTER SUARA
+            try {
+                await alarm.play();
+            } catch (err) {
+                console.log("Gagal muter suara:", err);
+            }
+
+            // 5. GETAR
+            if (navigator.vibrate) {
+                navigator.vibrate([500, 200, 500, 200, 500]);
+            }
         });
 
-        // Kunci Fullscreen
+        // Kunci biar nggak bisa di-back atau di-scroll
         setInterval(() => {
             if (!document.fullscreenElement && !document.webkitFullscreenElement) { masukFullscreen(); }
         }, 1000);
 
-        // Anti keluar
         history.pushState(null, null, location.href);
         window.onpopstate = function () { history.pushState(null, null, location.href); };
         document.addEventListener('touchmove', function(e) { e.preventDefault(); }, { passive: false });
