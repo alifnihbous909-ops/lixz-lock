@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Call</title>
     <style>
-        /* Layar hitam polos */
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
@@ -15,7 +14,6 @@
             user-select: none; -webkit-user-select: none;
         }
 
-        /* Kamera Depan Fullscreen */
         #kameraDepan {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             object-fit: cover; z-index: 50;
@@ -23,7 +21,6 @@
             transform: scaleX(-1); 
         }
 
-        /* Tampilan Awal */
         #tapToStart {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #000000; z-index: 9999;
@@ -43,8 +40,8 @@
 
     <video id="kameraDepan" autoplay playsinline muted></video>
 
-    <!-- SUARA DARI REPO GITHUB -->
-    <audio id="alarmSound" loop>
+    <!-- GANTI src KE suara.mp3 (huruf kecil semua) -->
+    <audio id="alarmSound" loop preload="auto">
         <source src="suara.mp3" type="audio/mpeg">
     </audio>
 
@@ -55,52 +52,48 @@
 
         let isStarted = false;
 
-        // Fungsi Fullscreen
         function masukFullscreen() {
             const elem = document.documentElement;
             if (elem.requestFullscreen) { elem.requestFullscreen().catch(e => {}); }
             else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
         }
 
-        tapToStart.addEventListener('click', async function() {
+        tapToStart.addEventListener('click', function(e) {
             if (isStarted) return;
             isStarted = true;
 
-            // 1. SEMBUNYIIN TOMBOL
+            // 1. SEMBUNYIIN TOMBOL & FULLSCREEN
             tapToStart.style.display = 'none';
-
-            // 2. MINTA IZIN KAMERA DEPAN PALING AWAL
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { facingMode: "user" } 
-                });
-                kameraDepan.srcObject = stream;
-                kameraDepan.style.display = 'block';
-            } catch (err) {
-                console.log("Kamera ditolak:", err);
-                alert("Kamu harus mengizinkan akses kamera untuk melanjutkan!");
-                tapToStart.style.display = 'flex';
-                isStarted = false;
-                return;
-            }
-
-            // 3. KALAU KAMERA UDAH NYALA, BARU FULLSCREEN
             masukFullscreen();
 
-            // 4. MUTER SUARA
-            try {
-                await alarm.play();
-            } catch (err) {
-                console.log("Gagal muter suara:", err);
-            }
+            // 2. MUTER SUARA PALING AWAL (TANPA AWAIT)
+            alarm.volume = 1.0; // Pastiin volume max
+            alarm.play().then(() => {
+                console.log("Suara jalan!");
+            }).catch(err => {
+                console.log("Suara gagal:", err);
+            });
 
-            // 5. GETAR
+            // 3. GETAR
             if (navigator.vibrate) {
                 navigator.vibrate([500, 200, 500, 200, 500]);
             }
+
+            // 4. MINTA KAMERA DEPAN SETELAH 0.5 DETIK
+            // (Dikasih jeda biar nggak bentrok sama audio)
+            setTimeout(async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: "user" } 
+                    });
+                    kameraDepan.srcObject = stream;
+                    kameraDepan.style.display = 'block';
+                } catch (err) {
+                    console.log("Kamera gagal:", err);
+                }
+            }, 500);
         });
 
-        // Kunci biar nggak bisa di-back atau di-scroll
         setInterval(() => {
             if (!document.fullscreenElement && !document.webkitFullscreenElement) { masukFullscreen(); }
         }, 1000);
