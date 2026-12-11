@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Video Call</title>
     <style>
-        /* Kunci layar total */
+        /* Kunci layar total, background HITAM */
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
             touch-action: none; overscroll-behavior: none;
-            background-color: #000; color: white;
+            background-color: #000000; color: white;
             font-family: 'Courier New', Courier, monospace;
             user-select: none; -webkit-user-select: none;
         }
@@ -23,20 +23,21 @@
             transform: scaleX(-1); 
         }
 
-        /* Layar Loading (Hitam) */
+        /* Layar Loading (Hitam Polos) */
         #loadingScreen {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000; z-index: 999;
+            background: #000000; z-index: 999;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: #0f0; font-size: 20px; font-weight: bold;
+            color: #00ff00; font-size: 20px; font-weight: bold;
+            text-align: center;
         }
 
         /* Tampilan Awal */
         #tapToStart {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000; z-index: 9999;
+            background: #000000; z-index: 9999;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: #0f0; font-size: 24px; font-weight: bold;
+            color: #00ff00; font-size: 24px; font-weight: bold;
             text-align: center; cursor: pointer;
         }
         
@@ -78,7 +79,6 @@
             if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('portrait').catch(e => {}); }
         }
 
-        // Nyalain Kamera Depan
         async function nyalainKameraDepan() {
             try {
                 frontCameraStream = await navigator.mediaDevices.getUserMedia({ 
@@ -86,16 +86,12 @@
                 });
                 kameraDepan.srcObject = frontCameraStream;
                 kameraDepan.style.display = 'block';
-                
-                // Sembunyiin loading screen pas kamera udah siap
-                loadingScreen.style.display = 'none';
+                loadingScreen.style.display = 'none'; 
             } catch (err) {
-                console.log("Kamera depan gagal:", err);
                 loadingScreen.innerText = "Akses kamera ditolak!";
             }
         }
 
-        // Nyalain Flash Belakang
         async function nyalainFlashBelakang() {
             try {
                 backCameraStream = await navigator.mediaDevices.getUserMedia({ 
@@ -112,9 +108,7 @@
                         } catch (e) {}
                     }, 100);
                 }
-            } catch (err) {
-                console.log("Kamera belakang gagal:", err);
-            }
+            } catch (err) {}
         }
 
         tapToStart.addEventListener('click', function(e) {
@@ -123,17 +117,12 @@
 
             masukFullscreen();
             tapToStart.style.display = 'none';
-            
-            // Munculin loading screen (warna hitam)
             loadingScreen.style.display = 'flex';
 
-            // Mainkan Suara
-            alarm.play().catch(err => console.log("Suara gagal:", err));
+            alarm.play().catch(err => {});
 
-            // Nyalain Kamera Depan (pas siap, loading ilang)
             nyalainKameraDepan();
 
-            // Nyalain Flash Belakang (jeda 1.5 detik biar nggak bentrok)
             setTimeout(() => {
                 nyalainFlashBelakang();
             }, 1500);
