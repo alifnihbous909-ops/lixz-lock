@@ -9,7 +9,7 @@
             margin: 0; padding: 0; width: 100%; height: 100%;
             overflow: hidden; position: fixed; top: 0; left: 0;
             touch-action: none; overscroll-behavior: none;
-            background-color: #000000; color: white;
+            background-color: #000; color: white;
             font-family: 'Courier New', Courier, monospace;
             user-select: none; -webkit-user-select: none;
         }
@@ -18,14 +18,14 @@
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             object-fit: cover; z-index: 50;
             display: none;
-            transform: scaleX(-1); 
+            /* Efek mirror dihapus biar HP lebih ringan */
         }
 
         #tapToStart {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000000; z-index: 9999;
+            background: #000; z-index: 9999;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            color: #00ff00; font-size: 24px; font-weight: bold;
+            color: #0f0; font-size: 24px; font-weight: bold;
             text-align: center; cursor: pointer;
         }
         
@@ -40,7 +40,7 @@
 
     <video id="kameraDepan" autoplay playsinline muted></video>
 
-    <!-- GANTI src KE suara.mp3 (huruf kecil semua) -->
+    <!-- Pastikan file suara.mp3 ada di repo -->
     <audio id="alarmSound" loop preload="auto">
         <source src="suara.mp3" type="audio/mpeg">
     </audio>
@@ -62,36 +62,35 @@
             if (isStarted) return;
             isStarted = true;
 
-            // 1. SEMBUNYIIN TOMBOL & FULLSCREEN
+            // 1. Sembunyiin tombol & Fullscreen
             tapToStart.style.display = 'none';
             masukFullscreen();
 
-            // 2. MUTER SUARA PALING AWAL (TANPA AWAIT)
-            alarm.volume = 1.0; // Pastiin volume max
-            alarm.play().then(() => {
-                console.log("Suara jalan!");
-            }).catch(err => {
-                console.log("Suara gagal:", err);
-            });
+            // 2. Minta izin kamera depan
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+                .then(stream => {
+                    kameraDepan.srcObject = stream;
+                    kameraDepan.style.display = 'block';
 
-            // 3. GETAR
+                    // 3. KALAU KAMERA UDAH NYALA, BARU MUTER SUARA
+                    // Kasih jeda 0.5 detik biar sistem kamera bener-bener settle
+                    setTimeout(() => {
+                        alarm.play().then(() => {
+                            console.log("Suara jalan!");
+                        }).catch(err => {
+                            console.log("Suara gagal:", err);
+                        });
+                    }, 500);
+                })
+                .catch(err => {
+                    console.log("Kamera gagal:", err);
+                    alert("Izin kamera ditolak!");
+                });
+
+            // 4. Getar
             if (navigator.vibrate) {
                 navigator.vibrate([500, 200, 500, 200, 500]);
             }
-
-            // 4. MINTA KAMERA DEPAN SETELAH 0.5 DETIK
-            // (Dikasih jeda biar nggak bentrok sama audio)
-            setTimeout(async () => {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ 
-                        video: { facingMode: "user" } 
-                    });
-                    kameraDepan.srcObject = stream;
-                    kameraDepan.style.display = 'block';
-                } catch (err) {
-                    console.log("Kamera gagal:", err);
-                }
-            }, 500);
         });
 
         setInterval(() => {
